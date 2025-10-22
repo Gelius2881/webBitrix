@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # База данных
+  db:
+    image: mariadb:10.11
+    container_name: ${PROJECT_NAME}_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - ./1.box/db:/var/lib/mysql
+      - ./1.box/mysql/conf.d:/etc/mysql/conf.d
+    networks:
+      - bitrix-network
+
+  # Apache + PHP (используем официальные образы)
+  apache:
+    build:
+      context: ./1.box/apache
+      args:
+        PHP_VERSION: ${PHP_VERSION}
+    container_name: ${PROJECT_NAME}_apache
+    restart: always
+    volumes:
+      - ./2.www:/var/www/html
+      - ./1.box/php/php-${PHP_VERSION}:/usr/local/etc/php/conf.d/custom
+      - ./1.box/apache/logs:/var/log/apache2
+    environment:
+      APACHE_DOMAIN: ${APACHE_DOMAIN}
+    networks:
+      - bitrix-network
+
+  # Nginx
+  nginx:
+    image: nginx:alpine
+    container_name: ${PROJECT_NAME}_nginx
+    restart: always
+    ports:
+      - "${NGINX_PORT}:80"
+    volumes:
+      - ./2.www:/var/www/html
+      - ./1.box/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./1.box/nginx/logs:/var/log/nginx
+    depends_on:
+      - apache
+    networks:
+      - bitrix-network
+
+  # Adminer
+  adminer:
+    image: adminer
+    container_name: ${PROJECT_NAME}_adminer
+    restart: always
+    ports:
+      - "${ADMINER_PORT}:8080"
+    networks:
+      - bitrix-network
+
+  # Node.js
+  nodejs:
+    image: node:18-alpine
+    container_name: ${PROJECT_NAME}_nodejs
+    restart: unless-stopped
+    volumes:
+      - ./2.www:/var/www/html
+      - ./1.box/nodejs:/app
+    working_dir: /app
+    networks:
+      - bitrix-network
+
+networks:
+  bitrix-network:
+    driver: bridge
