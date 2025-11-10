@@ -15,7 +15,7 @@ services:
       - ./1.box/db:/var/lib/mysql
       - ./1.box/mysql/conf.d:/etc/mysql/conf.d
     networks:
-      - bitrix-network
+      - "bitrix-network"
 
   # Apache + PHP (используем официальные образы)
   apache:
@@ -32,7 +32,7 @@ services:
     environment:
       APACHE_DOMAIN: ${APACHE_DOMAIN}
     networks:
-      - bitrix-network
+      - "bitrix-network"
 
   # Nginx
   nginx:
@@ -48,7 +48,7 @@ services:
     depends_on:
       - apache
     networks:
-      - bitrix-network
+      - "bitrix-network"
 
   # Adminer
   adminer:
@@ -58,7 +58,7 @@ services:
     ports:
       - "${ADMINER_PORT}:8080"
     networks:
-      - bitrix-network
+      - "bitrix-network"
 
   # Node.js
   nodejs:
@@ -70,8 +70,9 @@ services:
       - ./1.box/nodejs:/app
     working_dir: /app
     networks:
-      - bitrix-network
+      - "bitrix-network"
 
 networks:
   bitrix-network:
+    name: ${PROJECT_NAME}_bitrix-network
     driver: bridge
